@@ -199,17 +199,17 @@ class Store(private val ctx: Context) {
 
     // ---------- settings ----------
 
-    fun setLevel(i: Int) {
+    fun updateLevel(i: Int) {
         level = i
         sp.edit().putInt("level", i).apply()
     }
 
-    fun setSound(on: Boolean) {
+    fun updateSound(on: Boolean) {
         sound = on
         sp.edit().putBoolean("sound", on).apply()
     }
 
-    fun setTheme(t: Int) {
+    fun updateTheme(t: Int) {
         theme = t
         sp.edit().putInt("theme", t).apply()
     }

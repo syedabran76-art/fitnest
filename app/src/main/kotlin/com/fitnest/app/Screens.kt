@@ -380,7 +380,7 @@ fun WorkoutScreen(store: Store, onStart: (Routine) -> Unit) {
         Panel {
             Text("Difficulty", fontWeight = FontWeight.Bold)
             PillRow {
-                Data.levels.forEachIndexed { i, l -> Pill(l.name, store.level == i) { store.setLevel(i) } }
+                Data.levels.forEachIndexed { i, l -> Pill(l.name, store.level == i) { store.updateLevel(i) } }
             }
             Muted("${level.work}s work · ${level.rest}s rest")
         }
@@ -760,14 +760,14 @@ fun SettingsScreen(store: Store, askNotif: () -> Unit) {
                     Text("Workout sounds", fontWeight = FontWeight.Bold)
                     Muted("Beeps for countdowns and changes")
                 }
-                Switch(checked = store.sound, onCheckedChange = { store.setSound(it) })
+                Switch(checked = store.sound, onCheckedChange = { store.updateSound(it) })
             }
             Spacer(Modifier.height(12.dp))
             Text("Theme", fontWeight = FontWeight.Bold)
             PillRow {
-                Pill("System", store.theme == 0) { store.setTheme(0) }
-                Pill("Light", store.theme == 1) { store.setTheme(1) }
-                Pill("Dark", store.theme == 2) { store.setTheme(2) }
+                Pill("System", store.theme == 0) { store.updateTheme(0) }
+                Pill("Light", store.theme == 1) { store.updateTheme(1) }
+                Pill("Dark", store.theme == 2) { store.updateTheme(2) }
             }
         }
 
