@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.FitNest" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#12263A</item>
+        <item name="android:navigationBarColor">#12263A</item>
+        <item name="android:windowBackground">#0E1A27</item>
+    </style>
+</resources>
