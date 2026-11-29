@@ -719,6 +719,7 @@ fun SettingsScreen(store: Store, askNotif: () -> Unit) {
     val p = store.profile ?: return
     var saved by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
+    val privacyActivity = LocalContext.current.findActivity()
 
     Screen("Me", "Your profile and settings") {
         SectionTitle("Profile")
@@ -781,6 +782,24 @@ fun SettingsScreen(store: Store, askNotif: () -> Unit) {
                 Pill("System", store.theme == 0) { store.updateTheme(0) }
                 Pill("Light", store.theme == 1) { store.updateTheme(1) }
                 Pill("Dark", store.theme == 2) { store.updateTheme(2) }
+            }
+        }
+
+        if (ConsentManager.privacyOptionsRequired) {
+            SectionTitle("Privacy")
+            Panel {
+                Text("Ad privacy", fontWeight = FontWeight.Bold)
+                Muted("Review or change your advertising consent choices.")
+                Button(
+                    onClick = {
+                        privacyActivity?.let {
+                            ConsentManager.showPrivacyOptions(it)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Privacy options")
+                }
             }
         }
 

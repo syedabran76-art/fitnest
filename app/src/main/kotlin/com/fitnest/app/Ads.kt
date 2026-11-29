@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,15 +38,8 @@ fun Context.findActivity(): Activity? {
     return null
 }
 
-/**
- * Interstitial ads. One is shown after a finished workout, at most once every 3 minutes.
- * Ad unit ids live in res/values/ads.xml.
- */
 object AdManager {
-    /** A full-screen ad appears after this many completed exercises. Set to 2 while testing. */
     const val EXERCISES_PER_AD = 5
-
-    /** Minimum time between two full-screen ads. */
     const val END_GAP_MS = 3 * 60 * 1000L
     const val MID_GAP_MS = 60 * 1000L
 
@@ -54,9 +48,12 @@ object AdManager {
     private var lastShown = 0L
 
     fun load(context: Context) {
+        if (!ConsentManager.canRequestAds) return
         if (interstitial != null || loading) return
+
         loading = true
         val app = context.applicationContext
+
         InterstitialAd.load(
             app,
             app.getString(R.string.admob_interstitial_id),
@@ -75,19 +72,25 @@ object AdManager {
         )
     }
 
-    /** Shows an ad if one is ready and enough time has passed. [onDone] always runs afterwards. */
     fun showIfReady(
         activity: Activity,
         minGapMs: Long = END_GAP_MS,
         onDone: () -> Unit = {}
     ) {
+        if (!ConsentManager.canRequestAds) {
+            onDone()
+            return
+        }
+
         val ad = interstitial
         val now = System.currentTimeMillis()
+
         if (ad == null || now - lastShown < minGapMs) {
             load(activity)
             onDone()
             return
         }
+
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 interstitial = null
@@ -101,14 +104,18 @@ object AdManager {
                 onDone()
             }
         }
+
         lastShown = now
         ad.show(activity)
     }
 }
 
-/** A standard 320x50 banner, shown above the bottom navigation. */
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
+    val allowed = ConsentManager.canRequestAds
+
+    if (!allowed) return
+
     val context = LocalContext.current
     val adView = remember {
         AdView(context).apply {
@@ -117,18 +124,22 @@ fun BannerAd(modifier: Modifier = Modifier) {
             loadAd(AdRequest.Builder().build())
         }
     }
+
     DisposableEffect(adView) {
         onDispose { adView.destroy() }
     }
+
     AndroidView(
         modifier = modifier.fillMaxWidth().height(50.dp),
         factory = { adView }
     )
 }
 
-/** A larger 300x250 ad placed inside scrolling content, clearly labelled and spaced from buttons. */
 @Composable
 fun InlineAd() {
+    val allowed = ConsentManager.canRequestAds
+    if (!allowed) return
+
     val context = LocalContext.current
     val adView = remember {
         AdView(context).apply {
@@ -137,9 +148,11 @@ fun InlineAd() {
             loadAd(AdRequest.Builder().build())
         }
     }
+
     DisposableEffect(adView) {
         onDispose { adView.destroy() }
     }
+
     Column(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally

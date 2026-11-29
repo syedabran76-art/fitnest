@@ -15,12 +15,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         val store = Store(applicationContext)
-        MobileAds.initialize(this) { AdManager.load(applicationContext) }
+
         setContent {
             FitNestApp(store) {
                 if (Build.VERSION.SDK_INT >= 33) {
                     notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+
+        ConsentManager.gatherConsent(this) {
+            if (ConsentManager.canRequestAds) {
+                MobileAds.initialize(this) {
+                    AdManager.load(applicationContext)
                 }
             }
         }
