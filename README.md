@@ -115,3 +115,19 @@ FITNEST
 A Product of NARO STUDIOS.
 
 Copyright © 2026 NARO STUDIOS. All rights reserved.
+## Structure
+- `app/src/main/kotlin/com/fitnest/app/Data.kt` exercises, routines, meals, calorie math
+- `Store.kt` saved data · `Screens.kt` all screens · `Player.kt` workout timer · `Reminder.kt` notifications
+
+## Animated exercises
+Every exercise is drawn live by a small skeleton rig (`Pose.kt`, `ExerciseAnim.kt`). Each move is a list of key poses
+that the app blends between, so adding a new exercise is just adding poses to `Moves`.
+
+## Ads (AdMob)
+The project ships with Google's **test** ad ids in `app/src/main/res/values/ads.xml`, so it is safe to run and test.
+To earn money:
+1. Create an AdMob account, add the app, and create one Banner and one Interstitial ad unit.
+2. Replace the three ids in `ads.xml` with yours.
+3. Never tap your own live ads. Use test ids (or AdMob test devices) while developing.
+4. Before publishing on Google Play: add a privacy policy, fill in the Data safety form, and add a consent
+   form (Google's UMP SDK) for users in the EU/UK.

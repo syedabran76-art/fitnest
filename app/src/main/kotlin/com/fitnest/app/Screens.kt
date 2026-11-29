@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -195,6 +196,7 @@ fun MainShell(store: Store, askNotif: () -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
     var routine by remember { mutableStateOf<Routine?>(null) }
     var summary by remember { mutableStateOf<Session?>(null) }
+    val activity = LocalContext.current.findActivity()
     val tabs = listOf("🏠" to "Home", "🏋️" to "Workouts", "🥗" to "Diet", "📈" to "Progress", "⚙️" to "Me")
 
     val playing = routine
@@ -203,6 +205,7 @@ fun MainShell(store: Store, askNotif: () -> Unit) {
             if (s != null) {
                 store.addSession(s)
                 summary = s
+                if (activity != null) AdManager.showIfReady(activity)
             }
             routine = null
         }
@@ -210,14 +213,17 @@ fun MainShell(store: Store, askNotif: () -> Unit) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    tabs.forEachIndexed { i, t ->
-                        NavigationBarItem(
-                            selected = tab == i,
-                            onClick = { tab = i },
-                            icon = { Text(t.first, fontSize = 22.sp) },
-                            label = { Text(t.second, fontSize = 11.sp) }
-                        )
+                Column {
+                    BannerAd()
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        tabs.forEachIndexed { i, t ->
+                            NavigationBarItem(
+                                selected = tab == i,
+                                onClick = { tab = i },
+                                icon = { Text(t.first, fontSize = 22.sp) },
+                                label = { Text(t.second, fontSize = 11.sp) }
+                            )
+                        }
                     }
                 }
             }
@@ -277,7 +283,7 @@ fun HomeScreen(store: Store, onStart: (Routine) -> Unit, onBrowse: () -> Unit) {
             Muted("Today's workout")
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EmojiBox(todays.emoji)
+                FigureBox(todays.ids.first(), Modifier.size(width = 92.dp, height = 72.dp))
                 Column {
                     Text(todays.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Muted("${todays.ids.size} moves · about ${Data.minutes(todays, level)} min")
@@ -420,6 +426,7 @@ fun WorkoutScreen(store: Store, onStart: (Routine) -> Unit) {
             }
         }
 
+        InlineAd()
         SectionTitle("Exercise library")
         PillRow {
             Data.categories.forEach { c -> Pill(c, cat == c) { cat = c } }
@@ -437,7 +444,7 @@ fun WorkoutScreen(store: Store, onStart: (Routine) -> Unit) {
                 }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EmojiBox(e.emoji)
+                    FigureBox(e.id, Modifier.size(width = 92.dp, height = 72.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.name, fontWeight = FontWeight.Bold)
                         Muted("${e.cat} · ${e.focus}")
@@ -445,7 +452,9 @@ fun WorkoutScreen(store: Store, onStart: (Routine) -> Unit) {
                     if (building) Text(if (isPicked) "✅" else "⬜", fontSize = 24.sp)
                 }
                 if (isOpen && !building) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
+                    FigureBox(e.id, Modifier.fillMaxWidth().height(200.dp))
+                    Spacer(Modifier.height(12.dp))
                     e.steps.forEachIndexed { i, s ->
                         Text("${i + 1}. $s", fontSize = 15.sp, modifier = Modifier.padding(vertical = 2.dp))
                     }
@@ -509,6 +518,8 @@ fun DietScreen(store: Store) {
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
+
+        InlineAd()
 
         Panel {
             Text("Your body", fontWeight = FontWeight.Bold)
@@ -649,6 +660,8 @@ fun ProgressScreen(store: Store) {
             }
         }
 
+        InlineAd()
+
         val badges = listOf(
             Triple("🌱", "First workout", count >= 1),
             Triple("🔥", "3-day streak", best >= 3),
@@ -779,6 +792,7 @@ fun SettingsScreen(store: Store, askNotif: () -> Unit) {
         ) {
             Text("Reset all data")
         }
+        Muted("FitNest is free and supported by ads. Thanks for keeping the app alive.")
         Muted("FitNest 1.0 · Stay consistent, not perfect.")
     }
 

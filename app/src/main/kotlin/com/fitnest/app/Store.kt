@@ -29,6 +29,8 @@ class Store(private val ctx: Context) {
         private set
     var reminderMin by mutableIntStateOf(0)
         private set
+    var exercisesDone by mutableIntStateOf(0)
+        private set
 
     val history = mutableStateListOf<Session>()
     val weights = mutableStateListOf<WeightEntry>()
@@ -57,6 +59,7 @@ class Store(private val ctx: Context) {
             reminderOn = sp.getBoolean("rem_on", false)
             reminderHour = sp.getInt("rem_h", 18)
             reminderMin = sp.getInt("rem_m", 0)
+            exercisesDone = sp.getInt("ex_done", 0)
 
             sp.getString("hist", null)?.let { s ->
                 val a = JSONArray(s)
@@ -222,6 +225,13 @@ class Store(private val ctx: Context) {
         if (on) Reminder.schedule(ctx, h, m) else Reminder.cancel(ctx)
     }
 
+    /** Counts one finished exercise. Returns true when it is time for a full-screen ad. */
+    fun countExercise(): Boolean {
+        exercisesDone += 1
+        sp.edit().putInt("ex_done", exercisesDone).apply()
+        return exercisesDone % AdManager.EXERCISES_PER_AD == 0
+    }
+
     fun resetAll() {
         Reminder.cancel(ctx)
         sp.edit().clear().apply()
@@ -235,6 +245,7 @@ class Store(private val ctx: Context) {
         reminderOn = false
         reminderHour = 18
         reminderMin = 0
+        exercisesDone = 0
         profile = null
     }
 }

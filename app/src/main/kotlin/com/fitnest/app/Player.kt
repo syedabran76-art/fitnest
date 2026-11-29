@@ -50,6 +50,7 @@ enum class Phase { READY, WORK, REST }
 @Composable
 fun PlayerScreen(store: Store, routine: Routine, onFinish: (Session?) -> Unit) {
     val ctx = LocalContext.current
+    val activity = ctx.findActivity()
     val view = LocalView.current
     val level = Data.levels[store.level]
     val weight = store.profile?.weightKg ?: 70.0
@@ -109,7 +110,7 @@ fun PlayerScreen(store: Store, routine: Routine, onFinish: (Session?) -> Unit) {
         }
     }
 
-    fun advance() {
+    fun advance(natural: Boolean = false) {
         when (phase) {
             Phase.READY -> {
                 phase = Phase.WORK
@@ -127,6 +128,11 @@ fun PlayerScreen(store: Store, routine: Routine, onFinish: (Session?) -> Unit) {
                     total = level.rest
                     beep(true)
                     buzz()
+                    // every few finished exercises: pause the timer and show a short ad during the rest
+                    if (natural && store.countExercise() && activity != null) {
+                        paused = true
+                        AdManager.showIfReady(activity, AdManager.MID_GAP_MS) { paused = false }
+                    }
                 }
             }
             Phase.REST -> {
@@ -152,7 +158,7 @@ fun PlayerScreen(store: Store, routine: Routine, onFinish: (Session?) -> Unit) {
                 kcal += (Data.byId[ids[idx]]?.met ?: 5.0) * weight / 3600.0
             }
             if (left in 1..3) beep(false)
-            if (left <= 0) advance()
+            if (left <= 0) advance(true)
         }
         finishNow(true)
     }
@@ -167,69 +173,75 @@ fun PlayerScreen(store: Store, routine: Routine, onFinish: (Session?) -> Unit) {
     val accent = if (phase == Phase.WORK) Pink else Teal
     val progress = (idx + (if (phase == Phase.REST) 1 else 0)).toFloat() / ids.size
 
+    val showId = if (phase == Phase.REST) (nxt?.id ?: cur?.id) else cur?.id
+    val title = when (phase) {
+        Phase.READY -> "Get ready"
+        Phase.WORK -> cur?.name ?: ""
+        Phase.REST -> "Rest"
+    }
+    val subtitle = when (phase) {
+        Phase.READY -> "First up: ${cur?.name ?: ""}"
+        Phase.WORK -> cur?.focus ?: ""
+        Phase.REST -> "Up next: ${nxt?.name ?: ""}"
+    }
+
     Surface(Modifier.fillMaxSize(), color = Ink, contentColor = Color.White) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+            Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("${routine.name} · ${idx + 1}/${ids.size}", color = Soft, fontSize = 14.sp)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                 color = Pink,
                 trackColor = Track
             )
+            Spacer(Modifier.height(12.dp))
 
-            Spacer(Modifier.weight(1f))
+            Text(title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            Text(subtitle, color = Soft, fontSize = 15.sp, textAlign = TextAlign.Center)
 
-            when (phase) {
-                Phase.READY -> {
-                    Text("Get ready", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("First up", color = Soft, modifier = Modifier.padding(top = 12.dp))
-                    Text(cur?.emoji ?: "", fontSize = 72.sp)
-                    Text(cur?.name ?: "", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                }
-                Phase.WORK -> {
-                    Text(cur?.emoji ?: "", fontSize = 80.sp)
-                    Text(
-                        cur?.name ?: "",
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    cur?.steps?.forEach { s ->
-                        Text(s, color = Soft, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 2.dp))
-                    }
-                }
-                Phase.REST -> {
-                    Text("Rest 😮‍💨", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Up next", color = Soft, modifier = Modifier.padding(top = 12.dp))
-                    Text(nxt?.emoji ?: "", fontSize = 72.sp)
-                    Text(nxt?.name ?: "", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                }
+            if (showId != null) {
+                ExerciseFigure(
+                    id = showId,
+                    body = Color.White,
+                    ground = Color(0xFF4A6580),
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp)
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
             }
 
-            Spacer(Modifier.weight(1f))
+            if (phase == Phase.WORK) {
+                cur?.steps?.forEach { st ->
+                    Text(
+                        st,
+                        color = Soft,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 1.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
 
             Ring(
                 frac = if (total > 0) left.toFloat() / total else 0f,
                 color = accent,
                 track = Track,
-                diameter = 170.dp,
-                stroke = 14.dp
+                diameter = 140.dp,
+                stroke = 12.dp
             ) {
-                Text(left.toString(), fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = accent)
+                Text(left.toString(), fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, color = accent)
             }
             Text(
                 "🔥 ${kcal.roundToInt()} kcal so far",
                 color = Soft,
                 fontSize = 14.sp,
-                modifier = Modifier.padding(top = 12.dp)
+                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
             )
-
-            Spacer(Modifier.weight(1f))
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
