@@ -1,10 +1,5 @@
 <resources>
-    <!--
-      These are Google's official TEST ids. They show clearly-labelled test ads and never earn money.
-      Before publishing: create an AdMob account, add this app, and replace all three ids below
-      with your own (app id looks like ca-app-pub-1234567890123456~1234567890).
-    -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="admob_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
-    <string name="admob_interstitial_id" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-5279512725188593~7000257574</string>
+    <string name="admob_banner_id" translatable="false">ca-app-pub-5279512725188593/8425019885</string>
+    <string name="admob_interstitial_id" translatable="false">ca-app-pub-5279512725188593/4485774875</string>
 </resources>
