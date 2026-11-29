@@ -3,6 +3,8 @@ package com.fitnest.app
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.util.Log
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -29,11 +31,13 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
+private const val AD_TAG = "FitNestAds"
+
 fun Context.findActivity(): Activity? {
-    var c: Context = this
-    while (c is ContextWrapper) {
-        if (c is Activity) return c
-        c = c.baseContext
+    var context: Context = this
+    while (context is ContextWrapper) {
+        if (context is Activity) return context
+        context = context.baseContext
     }
     return null
 }
@@ -62,11 +66,16 @@ object AdManager {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitial = ad
                     loading = false
+                    Log.d(AD_TAG, "Interstitial loaded")
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     interstitial = null
                     loading = false
+                    Log.e(
+                        AD_TAG,
+                        "Interstitial failed: ${error.code} - ${error.message}"
+                    )
                 }
             }
         )
@@ -99,6 +108,7 @@ object AdManager {
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                Log.e(AD_TAG, "Interstitial display failed: ${error.message}")
                 interstitial = null
                 load(activity)
                 onDone()
@@ -112,49 +122,102 @@ object AdManager {
 
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
-    val allowed = ConsentManager.canRequestAds
-
-    if (!allowed) return
+    if (!ConsentManager.canRequestAds) return
 
     val context = LocalContext.current
-    val adView = remember {
-        AdView(context).apply {
-            setAdSize(AdSize.BANNER)
-            adUnitId = context.getString(R.string.admob_banner_id)
-            loadAd(AdRequest.Builder().build())
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val adWidth = maxWidth.value.toInt()
+
+        if (adWidth <= 0) return@BoxWithConstraints
+
+        val adSize = remember(context, adWidth) {
+            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                context,
+                adWidth
+            )
         }
-    }
 
-    DisposableEffect(adView) {
-        onDispose { adView.destroy() }
-    }
+        val adView = remember(context, adSize) {
+            AdView(context).apply {
+                setAdSize(adSize)
+                adUnitId = context.getString(R.string.admob_banner_id)
 
-    AndroidView(
-        modifier = modifier.fillMaxWidth().height(50.dp),
-        factory = { adView }
-    )
+                adListener = object : AdListener() {
+                    override fun onAdLoaded() {
+                        Log.d(AD_TAG, "Banner loaded: ${adSize.width}x${adSize.height}")
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        Log.e(
+                            AD_TAG,
+                            "Banner failed: code=${error.code}, " +
+                                "domain=${error.domain}, message=${error.message}"
+                        )
+                    }
+                }
+
+                loadAd(AdRequest.Builder().build())
+            }
+        }
+
+        DisposableEffect(adView) {
+            onDispose {
+                adView.destroy()
+            }
+        }
+
+        AndroidView(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(adSize.height.dp),
+            factory = { adView }
+        )
+    }
 }
 
 @Composable
 fun InlineAd() {
-    val allowed = ConsentManager.canRequestAds
-    if (!allowed) return
+    if (!ConsentManager.canRequestAds) return
 
     val context = LocalContext.current
-    val adView = remember {
+
+    val adView = remember(context) {
         AdView(context).apply {
             setAdSize(AdSize.MEDIUM_RECTANGLE)
             adUnitId = context.getString(R.string.admob_banner_id)
+
+            adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    Log.d(AD_TAG, "Inline ad loaded")
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    Log.e(
+                        AD_TAG,
+                        "Inline ad failed: code=${error.code}, " +
+                            "message=${error.message}"
+                    )
+                }
+            }
+
             loadAd(AdRequest.Builder().build())
         }
     }
 
     DisposableEffect(adView) {
-        onDispose { adView.destroy() }
+        onDispose {
+            adView.destroy()
+        }
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -162,6 +225,7 @@ fun InlineAd() {
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
         AndroidView(
             modifier = Modifier.size(width = 300.dp, height = 250.dp),
             factory = { adView }
